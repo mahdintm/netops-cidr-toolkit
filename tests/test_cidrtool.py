@@ -1,5 +1,10 @@
 import unittest
-from cidrtool import parse_prefixes, matching_prefixes
+from cidrtool import parse_prefixes, matching_prefixes, compare_prefixes, main
+from contextlib import redirect_stdout, redirect_stderr
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
 
 
 class PrefixTests(unittest.TestCase):
@@ -23,3 +28,29 @@ class PrefixTests(unittest.TestCase):
 
     def test_inline_comments(self):
         self.assertEqual(list(map(str, parse_prefixes('192.0.2.0/24 # sample'))), ['192.0.2.0/24'])
+
+class CompareTests(unittest.TestCase):
+    def test_compare_dual_stack(self):
+        before = parse_prefixes('192.0.2.0/24\n198.51.100.0/24\n2001:db8::/32')
+        after = parse_prefixes('203.0.113.0/24\n192.0.2.0/24\n2001:db8:1::/48')
+        self.assertEqual(compare_prefixes(before, after), {
+            'added': ['203.0.113.0/24', '2001:db8:1::/48'],
+            'removed': ['198.51.100.0/24', '2001:db8::/32'],
+            'unchanged_count': 1})
+    def test_no_changes(self):
+        before = parse_prefixes('2001:db8::/32\n192.0.2.0/24')
+        after = parse_prefixes('192.0.2.0/24\n2001:db8::/32\n192.0.2.0/24')
+        self.assertEqual(compare_prefixes(before, after), {'added': [], 'removed': [], 'unchanged_count': 2})
+    def test_cli_and_invalid_file(self):
+        with TemporaryDirectory() as d:
+            before, after = Path(d)/'before', Path(d)/'after'
+            before.write_text('192.0.2.0/24')
+            after.write_text('203.0.113.0/24')
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(main(['compare', str(before), str(after)]), 0)
+            self.assertEqual(json.loads(out.getvalue())['added'], ['203.0.113.0/24'])
+            after.write_text('invalid')
+            with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                self.assertEqual(main(['compare', str(before), str(after)]), 2)
+            self.assertEqual(out.getvalue(), '')
+            self.assertIn('line 1', err.getvalue())

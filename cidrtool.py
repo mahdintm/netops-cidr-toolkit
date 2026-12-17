@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 import sys
+import json
 
 
 def parse_prefixes(text):
@@ -27,6 +28,17 @@ def matching_prefixes(prefixes, address):
     return [net for net in prefixes if net.version == ip.version and ip in net]
 
 
+def compare_prefixes(before, after):
+    """Compare exact network prefixes, not equivalent address coverage."""
+    before, after = set(before), set(after)
+    key = lambda n: (n.version, int(n.network_address), n.prefixlen)
+    return {
+        'added': [str(n) for n in sorted(after - before, key=key)],
+        'removed': [str(n) for n in sorted(before - after, key=key)],
+        'unchanged_count': len(before & after),
+    }
+
+
 def read(path):
     return parse_prefixes(Path(path).read_text(encoding='utf-8'))
 
@@ -39,8 +51,14 @@ def main(argv=None):
     contains = sub.add_parser('contains', help='Find prefixes containing an IP address')
     contains.add_argument('file')
     contains.add_argument('address')
+    compare = sub.add_parser('compare', help='Compare two normalized CIDR lists')
+    compare.add_argument('before')
+    compare.add_argument('after')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'compare':
+            print(json.dumps(compare_prefixes(read(args.before), read(args.after)), indent=2))
+            return 0
         nets = read(args.file)
         if args.command == 'contains':
             nets = matching_prefixes(nets, args.address)
