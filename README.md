@@ -1,2 +1,25 @@
-# netops-cidr-toolkit
-Small, dependency-free IPv4/IPv6 CIDR validation and comparison toolkit for network engineering and GitHub workflow practice.
+# NetOps CIDR Toolkit
+
+[![Tests](https://github.com/mahdintm/netops-cidr-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/mahdintm/netops-cidr-toolkit/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python)
+![IPv4 and IPv6](https://img.shields.io/badge/IPv4%20%2F%20IPv6-CIDR-089f94)
+
+A small, offline network engineering lab for validating country IP datasets and practicing a real issue, branch, CI and pull request workflow. No dependencies, network scanning or production configuration changes.
+
+## Usage
+
+Requires Python 3.10+.
+
+```bash
+python3 cidrtool.py normalize examples/sample.cidr
+python3 cidrtool.py contains examples/sample.cidr 192.0.2.42
+python3 -m unittest discover -s tests -v
+```
+
+The parser accepts one strict IPv4 or IPv6 CIDR per line, ignores comments and blank lines, deduplicates entries and sorts them deterministically. Invalid entries produce a line-numbered error and exit code 2.
+
+Use the commands on downloaded CIDR files from [NetAtlas](https://netatlas.negincloud.com/downloads) or [NetAtlas Country IP Lists](https://github.com/mahdintm/netatlas-country-ip-lists). Examples use documentation-only address ranges.
+
+## Contributing
+
+Create a feature branch for a concrete improvement, include tests and a clear PR description, then review the CI result before merging. Do not include production IPs, credentials or other sensitive information in issues or test fixtures.
