@@ -20,6 +20,14 @@ The parser accepts one strict IPv4 or IPv6 CIDR per line, ignores comments and b
 
 Use the commands on downloaded CIDR files from [NetAtlas](https://netatlas.negincloud.com/downloads) or [NetAtlas Country IP Lists](https://github.com/mahdintm/netatlas-country-ip-lists). Examples use documentation-only address ranges.
 
+## Compare daily snapshots
+
+```bash
+python3 cidrtool.py compare old.cidr new.cidr
+```
+
+The result is JSON with added prefixes, removed prefixes and an unchanged count. Comparison is of exact CIDR sets: a /24 replaced by two /25s is reported as a removal and additions even though coverage is equivalent. This is a review aid, not a firewall deployment tool.
+
 ## Contributing
 
 Create a feature branch for a concrete improvement, include tests and a clear PR description, then review the CI result before merging. Do not include production IPs, credentials or other sensitive information in issues or test fixtures.
