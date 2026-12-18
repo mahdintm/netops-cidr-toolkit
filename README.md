@@ -16,7 +16,7 @@ python3 cidrtool.py contains examples/sample.cidr 192.0.2.42
 python3 -m unittest discover -s tests -v
 ```
 
-The parser accepts one strict IPv4 or IPv6 CIDR per line, ignores comments and blank lines, deduplicates entries and sorts them deterministically. Invalid entries produce a line-numbered error and exit code 2.
+The parser accepts one strict IPv4 or IPv6 CIDR per line, ignores comments and blank lines, deduplicates entries and sorts them deterministically. Invalid entries produce a line-numbered error and exit code 2. IPv6 zone identifiers such as `%eth0` are rejected in CIDR files because they are local to an interface or host, not portable network prefixes.
 
 Use the commands on downloaded CIDR files from [NetAtlas](https://netatlas.negincloud.com/downloads) or [NetAtlas Country IP Lists](https://github.com/mahdintm/netatlas-country-ip-lists). Examples use documentation-only address ranges.
 

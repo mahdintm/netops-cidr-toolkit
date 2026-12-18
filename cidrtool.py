@@ -17,6 +17,8 @@ def parse_prefixes(text):
         try:
             if '/' not in value:
                 raise ValueError('CIDR prefix length required')
+            if '%' in value:
+                raise ValueError('IPv6 zone identifiers are not allowed in CIDR prefixes')
             prefixes.add(ip_network(value, strict=True))
         except ValueError as exc:
             raise ValueError(f'line {number}: {exc}') from exc
