@@ -20,6 +20,16 @@ class PrefixTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'CIDR prefix length'):
             parse_prefixes('192.0.2.1')
 
+    def test_reject_scoped_networks(self):
+        for prefix in ('fe80::%eth0/64', 'fe80::1%eth0/128', 'fe80::%eth1/64'):
+            with self.subTest(prefix=prefix):
+                with self.assertRaisesRegex(ValueError, 'line 2: IPv6 zone identifiers'):
+                    parse_prefixes('# comment\n' + prefix)
+
+    def test_unscoped_ipv6_network(self):
+        self.assertEqual(list(map(str, parse_prefixes('fe80::/64\nfe80::1/128'))),
+                         ['fe80::/64', 'fe80::1/128'])
+
     def test_lookup(self):
         data = parse_prefixes('192.0.2.0/24\n2001:db8::/32')
         self.assertEqual(list(map(str, matching_prefixes(data, '192.0.2.42'))), ['192.0.2.0/24'])
