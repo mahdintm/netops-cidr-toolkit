@@ -64,3 +64,37 @@ class CompareTests(unittest.TestCase):
                 self.assertEqual(main(['compare', str(before), str(after)]), 2)
             self.assertEqual(out.getvalue(), '')
             self.assertIn('line 1', err.getvalue())
+
+
+class FileEncodingTests(unittest.TestCase):
+    def test_normalize_utf8_bom(self):
+        with TemporaryDirectory() as d:
+            path = Path(d) / 'prefixes.cidr'
+            for first_line in ('', '# Windows export\n'):
+                with self.subTest(first_line=first_line):
+                    path.write_text(first_line + '192.0.2.0/24\n2001:db8::/32\n',
+                                    encoding='utf-8-sig')
+                    with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                        self.assertEqual(main(['normalize', str(path)]), 0)
+                    self.assertEqual(out.getvalue(), '192.0.2.0/24\n2001:db8::/32\n')
+                    self.assertEqual(err.getvalue(), '')
+
+    def test_compare_bom_and_plain_utf8(self):
+        with TemporaryDirectory() as d:
+            before, after = Path(d) / 'before', Path(d) / 'after'
+            before.write_text('192.0.2.0/24\n2001:db8::/32\n', encoding='utf-8')
+            after.write_text('192.0.2.0/24\n2001:db8::/32\n', encoding='utf-8-sig')
+            with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                self.assertEqual(main(['compare', str(before), str(after)]), 0)
+            self.assertEqual(json.loads(out.getvalue()),
+                             {'added': [], 'removed': [], 'unchanged_count': 2})
+            self.assertEqual(err.getvalue(), '')
+
+    def test_bom_does_not_hide_invalid_prefix(self):
+        with TemporaryDirectory() as d:
+            path = Path(d) / 'prefixes.cidr'
+            path.write_text('# comment\n192.0.2.1/24\n', encoding='utf-8-sig')
+            with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                self.assertEqual(main(['normalize', str(path)]), 2)
+            self.assertEqual(out.getvalue(), '')
+            self.assertIn('line 2:', err.getvalue())

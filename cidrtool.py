@@ -42,7 +42,7 @@ def compare_prefixes(before, after):
 
 
 def read(path):
-    return parse_prefixes(Path(path).read_text(encoding='utf-8'))
+    return parse_prefixes(Path(path).read_text(encoding='utf-8-sig'))
 
 
 def main(argv=None):
