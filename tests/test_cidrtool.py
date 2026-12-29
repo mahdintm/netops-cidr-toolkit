@@ -98,3 +98,46 @@ class FileEncodingTests(unittest.TestCase):
                 self.assertEqual(main(['normalize', str(path)]), 2)
             self.assertEqual(out.getvalue(), '')
             self.assertIn('line 2:', err.getvalue())
+
+class ContainsCLITests(unittest.TestCase):
+    def test_overlapping_prefixes_and_address_family_boundaries(self):
+        with TemporaryDirectory() as d:
+            path = Path(d) / 'prefixes.cidr'
+            path.write_text(
+                '0.0.0.0/0\n192.0.2.0/24\n192.0.2.255/32\n'
+                '::/0\n2001:db8::/32\n2001:db8::1/128\n',
+                encoding='utf-8')
+            cases = (
+                ('192.0.2.255', '0.0.0.0/0\n192.0.2.0/24\n192.0.2.255/32\n'),
+                ('2001:db8::1', '::/0\n2001:db8::/32\n2001:db8::1/128\n'),
+                ('::ffff:192.0.2.255', '::/0\n'),
+            )
+            for address, expected in cases:
+                with self.subTest(address=address):
+                    with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                        self.assertEqual(main(['contains', str(path), address]), 0)
+                    self.assertEqual(out.getvalue(), expected)
+                    self.assertEqual(err.getvalue(), '')
+
+    def test_no_match_is_success_with_empty_output(self):
+        with TemporaryDirectory() as d:
+            path = Path(d) / 'prefixes.cidr'
+            path.write_text('192.0.2.0/24\n2001:db8::/32\n', encoding='utf-8')
+            for address in ('198.51.100.1', '2001:db9::1'):
+                with self.subTest(address=address):
+                    with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                        self.assertEqual(main(['contains', str(path), address]), 0)
+                    self.assertEqual(out.getvalue(), '')
+                    self.assertEqual(err.getvalue(), '')
+
+    def test_invalid_address_and_missing_file_are_errors(self):
+        with TemporaryDirectory() as d:
+            path = Path(d) / 'prefixes.cidr'
+            path.write_text('192.0.2.0/24\n', encoding='utf-8')
+            cases = ((path, 'not-an-ip'), (Path(d) / 'missing.cidr', '192.0.2.1'))
+            for source, address in cases:
+                with self.subTest(address=address, source=source):
+                    with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                        self.assertEqual(main(['contains', str(source), address]), 2)
+                    self.assertEqual(out.getvalue(), '')
+                    self.assertIn('Error:', err.getvalue())
